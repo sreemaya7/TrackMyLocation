@@ -652,8 +652,13 @@ export default function App() {
     setGroupMembers({});
     socket.emit('join-group', { groupId });
 
+    let lastGood = 0;
     const watchId = navigator.geolocation.watchPosition(
       (position) => {
+        const now = Date.now();
+        if (position.coords.accuracy <= 50) lastGood = now;
+        else if (now - lastGood < 30000) return; // skip weak readings
+
         const coords = {
           groupId,
           lat: position.coords.latitude,
@@ -670,7 +675,7 @@ export default function App() {
         socket.emit('update-location', coords);
       },
       (err) => console.error('GPS Error:', err),
-      { enableHighAccuracy: true }
+      { enableHighAccuracy: true, maximumAge: 0 }
     );
 
     socket.on('user-moved', (data) => {
