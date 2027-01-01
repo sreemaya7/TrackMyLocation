@@ -653,11 +653,17 @@ export default function App() {
     socket.emit('join-group', { groupId });
 
     let lastGood = 0;
+    const badge = document.createElement('div'); // shows how accurate the GPS is right now
+    badge.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;background:#10291f;color:#fff;padding:4px 10px;border-radius:12px;font-size:13px;pointer-events:none';
+    badge.textContent = 'Finding your location…';
+    document.body.append(badge);
     const watchId = navigator.geolocation.watchPosition(
       (position) => {
         const now = Date.now();
         if (position.coords.accuracy <= 50) lastGood = now;
-        else if (now - lastGood < 30000) return; // skip weak readings
+        badge.textContent = `GPS accuracy: within ${Math.round(position.coords.accuracy)} m`;
+        // skip a weak reading only if a good one arrived moments ago
+        if (position.coords.accuracy > 50 && now - lastGood < 8000) return;
 
         const coords = {
           groupId,
@@ -674,7 +680,10 @@ export default function App() {
 
         socket.emit('update-location', coords);
       },
-      (err) => console.error('GPS Error:', err),
+      (err) => {
+        console.error('GPS Error:', err);
+        badge.textContent = err.code === 1 ? 'Location permission is off' : 'Still waiting for GPS…';
+      },
       { enableHighAccuracy: true, maximumAge: 0 }
     );
 
@@ -685,6 +694,7 @@ export default function App() {
 
     return () => {
       if (watchId != null) navigator.geolocation.clearWatch(watchId);
+      badge.remove();
       socket.off('user-moved');
       socket.emit('leave-group', { groupId });
     };
