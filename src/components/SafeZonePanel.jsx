@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const PRESETS = [
   { label: '200 m', value: 200 },
@@ -37,13 +38,13 @@ export default function SafeZonePanel({ safeZone, isAdmin, onClose, onSet, onDis
     Promise.resolve(onSet?.(Math.round(value))).finally(() => setBusy(false));
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[2700] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[2700] flex items-center justify-center p-3 bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md overflow-hidden rounded-t-3xl border border-mono-800 bg-mono-900 shadow-lift animate-slide-up sm:rounded-3xl sm:animate-pop-in"
+        className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-t-3xl border border-mono-800 bg-mono-900 shadow-lift animate-slide-up sm:rounded-3xl sm:animate-pop-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 border-b border-mono-800 px-4 py-3">
@@ -78,6 +79,21 @@ export default function SafeZonePanel({ safeZone, isAdmin, onClose, onSet, onDis
                 A circle centred on <span className="font-semibold text-mono-200">your live location</span>.
                 Everyone in the trip is alerted when a member crosses the boundary.
               </p>
+
+              <div className="mt-4 flex gap-2">
+                {active && (
+                  <button
+                    type="button"
+                    onClick={() => onDisable?.()}
+                    className="btn btn-secondary flex-1"
+                  >
+                    Turn off
+                  </button>
+                )}
+                <button type="button" onClick={submit} disabled={busy} className="btn btn-primary flex-1">
+                  {busy ? 'Saving…' : active ? 'Update zone' : 'Set safe zone'}
+                </button>
+              </div>
 
               {/* Presets */}
               <div className="mt-4 flex flex-wrap gap-1.5">
@@ -118,24 +134,11 @@ export default function SafeZonePanel({ safeZone, isAdmin, onClose, onSet, onDis
                 </p>
               )}
 
-              <div className="mt-4 flex gap-2">
-                {active && (
-                  <button
-                    type="button"
-                    onClick={() => onDisable?.()}
-                    className="btn btn-secondary flex-1"
-                  >
-                    Turn off
-                  </button>
-                )}
-                <button type="button" onClick={submit} disabled={busy} className="btn btn-primary flex-1">
-                  {busy ? 'Saving…' : active ? 'Update zone' : 'Set safe zone'}
-                </button>
-              </div>
-            </>
+              </>
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
