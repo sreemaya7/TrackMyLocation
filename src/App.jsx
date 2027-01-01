@@ -828,11 +828,12 @@ export default function App() {
   const setSafeZoneRadius = useCallback(
     (radiusM) =>
       new Promise((resolve) => {
-        if (!socket) {
+        if (!socket || !socket.connected) {
+          window.alert('Safe zone: not connected to the server. Reload and try again.');
           resolve(false);
           return;
         }
-        socket.emit(
+        socket.timeout(10000).emit(
           'set-safe-zone',
           {
             groupId: groupIdRef.current,
@@ -841,11 +842,17 @@ export default function App() {
             centerLat: myLocation?.lat ?? null,
             centerLng: myLocation?.lng ?? null,
           },
-          (res) => {
-            if (res?.error) {
+          (timedOut, res) => {
+            if (timedOut) {
+              window.alert('Safe zone: the server did not reply.');
+              resolve(false);
+            } else if (res?.error) {
+              window.alert('Safe zone: ' + res.error);
               pushToast({ icon: '⚠', title: res.error });
               resolve(false);
             } else {
+              if (res?.zone) setSafeZone(res.zone);
+              window.alert('Safe zone is on.');
               pushToast({ icon: '◎', title: 'Safe zone updated', body: `${radiusM} m radius` });
               resolve(true);
             }
